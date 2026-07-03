@@ -1,0 +1,704 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Gojo Limitless Domain Portal - Elite Interview Master</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body, html { width: 100%; height: 100%; overflow: hidden; background: #05070f; font-family: sans-serif; }
+        
+        @media (max-width: 768px) {
+            #canvas-container { 
+                width: 100vw; 
+                height: 100vh; 
+                display: flex; 
+                justify-content: center; 
+                align-items: center; 
+                position: relative;
+            }
+        }
+        canvas { display: block; width: 100vw; height: 100vh; cursor: crosshair; touch-action: none; }
+
+        #fullscreen-overlay {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(4, 5, 11, 0.97);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+            cursor: pointer;
+            transition: opacity 0.5s ease;
+        }
+
+        #fullscreen-overlay h1 {
+            color: #ffffff;
+            font-size: 36px;
+            font-family: "Brush Script MT", "Comic Sans MS", cursive, sans-serif;
+            font-style: italic;
+            text-shadow: 0 0 25px #a855f7;
+            margin-bottom: 20px;
+            text-align: center;
+            padding: 0 15px;
+        }
+
+        #fullscreen-overlay p {
+            color: #a855f7;
+            font-size: 14px;
+            letter-spacing: 3px;
+            text-transform: uppercase;
+            animation: pulse 1.5s infinite alternate;
+        }
+
+        @keyframes pulse {
+            from { opacity: 0.4; text-shadow: 0 0 5px #a855f7; }
+            to { opacity: 1; text-shadow: 0 0 20px #c084fc; }
+        }
+    </style>
+</head>
+<body>
+
+<div id="canvas-container">
+    <div id="fullscreen-overlay" onclick="launchDomain()">
+        <h1>Become The Greatest</h1>
+        <p>Tap to Initialize</p>
+    </div>
+    
+    <canvas id="portalCanvas"></canvas>
+</div>
+
+<script>
+const canvas = document.getElementById('portalCanvas');
+const ctx = canvas.getContext('2d');
+
+let viewW = window.innerWidth;
+let viewH = window.innerHeight;
+
+canvas.width = viewW;
+canvas.height = viewH;
+
+function launchDomain() {
+    const container = document.getElementById('canvas-container');
+    try {
+        if (container.requestFullscreen) {
+            container.requestFullscreen().catch(err => console.log("Fullscreen blocked:", err));
+        } else if (container.webkitRequestFullscreen) {
+            container.webkitRequestFullscreen();
+        }
+    } catch (e) {
+        console.log("Fullscreen bypass active");
+    }
+    
+    const overlay = document.getElementById('fullscreen-overlay');
+    overlay.style.opacity = '0';
+    setTimeout(() => { 
+        overlay.remove(); 
+        resizeCanvas(); 
+        requestAnimationFrame(() => { updatePhysics(); draw(); });
+    }, 500);
+    domainAudio.play().catch(() => {});
+}
+
+// --- ASSETS ---
+const imgBase = new Image(); imgBase.src = 'zoro_base.png'; 
+const imgPurple = new Image(); imgPurple.src = 'zoro_green.png'; 
+let domainAudio = new Audio('domain.wav');
+let blastAudio = new Audio('blast.wav');
+
+// --- RADIANT CRYSTAL SHINE PARTICLES ---
+const particles = [];
+const PARTICLE_COUNT = Math.min(75, window.innerWidth < 768 ? 35 : 75); // Scale down count for mobile GPUs
+
+class CursedParticle {
+    constructor() { this.reset(); }
+    reset() {
+        this.x = Math.random() * viewW;
+        this.y = Math.random() * viewH + 20; 
+        this.size = Math.random() * 2.2 + 1.0;
+        this.speedY = -(Math.random() * 1.4 + 0.5);
+        this.speedX = (Math.random() * 0.8 - 0.4);
+        this.baseAlpha = Math.random() * 0.4 + 0.5;
+        this.alpha = this.baseAlpha;
+        this.sparkleSpeed = Math.random() * 0.12 + 0.04;
+        this.sparkleTime = Math.random() * Math.PI;
+        this.glowColor = '#a855f7'; 
+    }
+    update(multiplier) {
+        this.y += this.speedY * multiplier;
+        this.x += this.speedX;
+        this.sparkleTime += this.sparkleSpeed;
+        this.alpha = this.baseAlpha + Math.sin(this.sparkleTime) * 0.3;
+        if (this.y < -20 || this.x < -20 || this.x > viewW + 20) {
+            this.reset();
+            this.y = viewH + 10; 
+        }
+    }
+    draw() {
+        ctx.save();
+        ctx.globalAlpha = this.alpha;
+        
+        ctx.fillStyle = this.glowColor;
+        ctx.beginPath(); ctx.arc(this.x, this.y, this.size * 3.5, 0, Math.PI * 2);
+        ctx.globalAlpha = this.alpha * 0.25; ctx.fill();
+        
+        ctx.beginPath(); ctx.arc(this.x, this.y, this.size * 1.8, 0, Math.PI * 2);
+        ctx.globalAlpha = this.alpha * 0.6; ctx.fill();
+        
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath(); ctx.arc(this.x, this.y, this.size * 0.8, 0, Math.PI * 2);
+        ctx.globalAlpha = this.alpha; ctx.fill();
+        
+        ctx.restore();
+    }
+}
+for(let i=0; i<PARTICLE_COUNT; i++) particles.push(new CursedParticle());
+
+// --- CORE DATA STORE ---
+const codeRepository = {
+    "Stream API Coding Operations": {
+        title: "Stream API Coding Operations",
+        q1: "Task 1: Group strings by length, extract unique characters in uppercase, sorted alphabetically.",
+        a1: "Code:\nMap<Integer, List<String>> res = list.stream()\n  .filter(Objects::nonNull)\n  .flatMap(s -> Arrays.stream(s.split(\"\")))\n  .map(String::toUpperCase)\n  .distinct()\n  .sorted()\n  .collect(Collectors.groupingBy(String::length));",
+        q2: "Task 2: Find the top 3 highest paid employees per department from a flat list structural payload stream.",
+        a2: "Code:\nMap<String, List<Employee>> topPaid = empList.stream()\n  .collect(Collectors.groupingBy(Employee::getDept,\n    Collectors.collectingAndThen(\n      Collectors.toList(),\n      list -> list.stream()\n        .sorted(Comparator.comparingDouble(Employee::getSalary).reversed())\n        .limit(3).collect(Collectors.toList())\n    )\n  ));"
+    },
+    "CompletableFuture & Concurrency": {
+        title: "CompletableFuture Concurrency",
+        q1: "Q1: How do you chain two async operations where Task B depends explicitly on data results from Task A?",
+        a1: "A: Use `.thenCompose()`. It flattens nested CompletableFutures cleanly without stacking wrapping monads (unlike .thenApply).",
+        q2: "Q2: What is the vital difference between `.allOf()` and `.anyOf()` handling errors?",
+        a2: "A: `.allOf()` waits for all tasks to complete but surfaces the first Exception. `.anyOf()` yields the absolute fastest finisher, ignoring context entirely."
+    },
+    "Stream pipeline internals": { title: "Stream Internals", q1: "Q1: How do Java Streams work under the hood? Are they collections?", a1: "A: No, streams do not store data. They are pipelines wrapping a data source. They leverage lazy evaluation via an internal linked-list of dynamic pipeline stages mapped via data structures like Spliterators.", q2: "Q2: What is the overhead of a stream over an iterator loop?", a2: "A: Streams introduce object overhead for the pipeline setup and lambdas. For primitive looping arrays, old loops are faster. Use streams for complex multi-step declarative readability or instant concurrency." },
+    "Lazy evaluation": { title: "Lazy Evaluation", q1: "Q1: Explain what lazy evaluation means in Streams.", a1: "A: Intermediate operations (filter, map) are not executed when declared. They only build the recipe stack. Processing triggers entirely at once *only* when a terminal operation (collect, findFirst) is explicitly called.", q2: "Q2: What optimization does lazy evaluation enable?", a2: "A: It enables short-circuiting! For example, `filter().map().findFirst()` processes data item-by-item down the pipeline, stopping instantly when the first element hits the finish line instead of evaluating the entire collection." },
+    "Stateful vs stateless operations": { title: "Stream State Operations", q1: "Q1: What is the core difference between stateless and stateful stream operations?", a1: "A: Stateless ops (map, filter) handle items one by one independently. Stateful ops (distinct, sorted, limit) require remembering previously scanned items, forcing data buffering and often full sorting blocks internally.", q2: "Q2: Why avoid stateful intermediate operations in parallel pipelines?", a2: "A: Stateful ops require multi-thread synchronization, barriers, and massive data allocations to maintain ordering contracts, which completely nullifies the performance advantages of parallel processing streams." },
+    "Short-circuiting": { title: "Short-Circuiting", q1: "Q1: Which terminal operations trigger short-circuit loops?", a1: "A: Operations like `findFirst()`, `findAny()`, `anyMatch()`, `allMatch()`, and `noneMatch()` stop evaluation immediately upon determining the definitive logical outcome.", q2: "Q2: Can intermediate operations be short-circuiting?", a2: "A: Yes! `limit(n)` is a stateful intermediate operation that short-circuits the pipeline, capping further upstream collection generation as soon as `n` items have cleared through it." },
+    "Collectors": { title: "Collectors Engine", q1: "Q1: What is the underlying design pattern of Collectors.groupingBy()?", a1: "A: It utilizes a reduction engine under a thread-safe downstream accumulation framework. It splits data categories into internal HashMaps, managing initialization boilerplate implicitly.", q2: "Q2: What's the performance trap of collecting to a Map?", a2: "A: If your extraction mapping logic encounters duplicate map keys without an explicit merge function argument, it throws an unrecoverable IllegalStateException. Always handle collisions gracefully." },
+    "Custom Collector": { title: "Custom Collectors", q1: "Q1: What 4 components must you supply to build Collector.of()?", a1: "A: 1) Supplier (creates container), 2) Accumulator (folds new item in), 3) Combiner (merges two parallel chunks), and 4) Finisher (transforms container to final result output).", q2: "Q2: When should you write a custom collector over a basic reduce?", a2: "A: Use custom collectors when doing mutable text/object accumulation (e.g., buffering into StringBuilders) since reduction recreates immutable instances on every step, killing performance." },
+    "Parallel Streams": { title: "Parallel Streams", q1: "Q1: What thread pool handles Parallel Streams, and what is its big danger?", a1: "A: They share the global `ForkJoinPool.commonPool()`. If a thread blocks inside a parallel stream via a sluggish database call or REST request, it locks up the common pool for the entire application.", q2: "Q2: Does parallelStream() guarantee speedups for ArrayLists vs LinkedLists?", a2: "A: ArrayList splits perfectly uniformly because indices allow direct math division. LinkedList requires scanning structural pointers linearly to find the split line, destroying parallel setup efficiencies." },
+    "Spliterator": { title: "Spliterator Iterator", q1: "Q1: What is a Spliterator and how does it improve a standard Iterator?", a1: "A: It is an advanced 'Splittable Iterator'. Along with tracking iteration, its `trySplit()` method splits off a subset chunk of elements into a separate Spliterator instance for parallel threads.", q2: "Q2: What do characteristics() reveal about a Spliterator?", a2: "A: They report metadata capabilities (e.g., SORTED, DISTINCT, SIZED, IMMUTABLE), allowing the internal stream compiler to skip redundant operations automatically." },
+    "Optional": { title: "Optional Monad API", q1: "Q1: Why is returning `Optional.ofNullable(null)` preferred over naked null pointers?", a1: "A: It provides an explicit type-level contract warning the caller that data might be missing, forcing handling using functional chains instead of dangerous checks.", q2: "Q2: What is an architectural antipattern when using Optional?", a2: "A: Never use Optional inside class fields or method arguments; it's not Serializable and spikes heap allocations. Only use it as a clean, functional method return type." },
+    "Functional Interfaces": { title: "Functional Interfaces", q1: "Q1: What makes an interface a Functional Interface in Java?", a1: "A: It must declare exactly *one* abstract method. It can contain any number of `default` or `static` methods. The optional `@FunctionalInterface` annotation helps guard this rule.", q2: "Contrast a Supplier with a Consumer.", a2: "A: A `Supplier<T>` takes zero arguments and generates an output (`T get()`). A `Consumer<T>` accepts an input (`void accept(T t)`) and performs side-effects without returning anything." },
+    "Method References": { title: "Method References", q1: "Q1: What is a method reference, and does it run faster than a lambda expression?", a1: "A: It's syntactic shorthand (`Class::method`) pointing to existing logic. It has zero runtime performance boost over lambdas because both compile down to invokedynamic descriptors.", q2: "Q2: What are the 4 types of method references?", a2: "A: 1) Static methods (`Math::abs`), 2) Instance methods of a specific object (`myVar::print`), 3) Instance methods of an arbitrary object (`String::toLowerCase`), 4) Constructors (`ArrayList::new`)." },
+
+    // JAVA 17
+    "JVM Memory Management & G1GC": {
+        title: "JVM Memory Management & G1GC",
+        q1: "Q1: How does G1GC guarantee maximum predictable pause-time targets over old ParallelGC frameworks?",
+        a1: "A: G1GC slices the JVM heap memory into thousands of equal-sized static memory regions. It uses a dynamic heuristic algorithm to evaluate regions with the most dead data ('garbage first') and cleans those high-yield blocks during pause windows.",
+        q2: "Q2: Explain String Deduplication feature introduced inside G1GC mechanics.",
+        a2: "A: It scans memory asynchronously looking for character arrays that share identical values. It alters redundant pointers to target a single shared underlying byte array instance, cutting heap bloat by up to 10% safely."
+    },
+    "High-Performance Multithreading Architecture": {
+        title: "High-Performance Multithreading Architecture",
+        q1: "Q1: How does a StampedLock optimize performance over ReentrantReadWriteLock?",
+        a1: "A: It offers an 'Optimistic Reading' mode. It lets a thread read values without securing a heavy lock barrier. After pulling the data, it checks a digital stamp validation token; if write shifts occurred mid-flight, it falls back to a hard read lock.",
+        q2: "Q2: What is a Thread-Sourced Phasers layout and when does it beat a CyclicBarrier?",
+        a2: "A: CyclicBarriers handle static thread counts. Phasers manage variable dynamic thread barriers natively. Threads can join or register out of execution pools at any sync point mid-cycle."
+    },
+    "Records": { title: "Immutable Records", q1: "Q1: What makes a Java Record structurally different from a typical class?", a1: "A: Records are immutable shallow data carriers. The compiler automatically creates private final fields, a canonical constructor, explicit getters, equals(), hashCode(), and clean toString() text layouts.", q2: "Q2: Can a Record extend another class? Can it implement interfaces?", a2: "A: A record cannot extend another class because it implicitly extends `java.lang.Record`. However, it can freely implement public interfaces to share behaviors." },
+    "Sealed Classes": { title: "Sealed Domain Hierarchy", q1: "Q1: What problem do Sealed Classes solve in domain-driven design?", a1: "A: They prevent uncontrolled subclass derivation. By using `sealed class X permits Y, Z`, you lock down inheritance to precisely authorized extensions for predictable logic patterns.", q2: "Q2: What rules apply to subclasses extending a sealed type?", a2: "A: Permitted subclasses must explicitly declare their final state using one of three modifier words: `final` (no more extensions), `sealed` (extends and permits others), or `non-sealed` (reopens inheritance)." },
+    "Pattern Matching (instanceof)": { title: "Pattern Matching instanceof", q1: "Q1: How does pattern matching optimize traditional `instanceof` blocks?", a1: "A: It fuses structural checking and casting into a single step. Instead of checking and then manually casting, `if (obj instanceof String s)` casts and scope-binds variable `s` immediately if true.", q2: "Q2: What is the scope of the bound pattern variable?", a2: "A: It is bounded by true conditional blocks. For example, inside `if (!(obj instanceof String s)) return;`, variable `s` remains cleanly accessible *after* the if-block because execution only proceeds if true." },
+    "Switch Expressions": { title: "Switch Expressions", q1: "Q1: How do you return data if an arrow arm needs multi-line block calculations?", a1: "A: You use the targeted `yield` keyword within a bracket block. Example: `case MON -> { Log.info(); yield \"Go\"; }`." },
+    "Text Blocks": { title: "String Text Blocks", q1: "Q1: How do triple-quote Text Blocks handle trailing white space and indent formatting?", a1: "A: The compiler determines baseline indentation by looking at the leftmost column position of the closing `\"\"\"` marker. Spaces to the left of this baseline are ignored.", q2: "Q2: How do you split a long text block line without inserting a literal newline character?", a2: "A: Append a trailing backslash (`\\`) to the end of the line. It serves as a visual layout layout continuation escape trick inside long scripts." },
+    "Helpful NullPointerExceptions": { title: "Helpful NPE Audits", q1: "Q1: What extra diagnostic power do Helpful NPEs provide?", a1: "A: Instead of an uninformative file line number, the JVM actively reads structural bytecode to call out exactly what went wrong: 'Cannot invoke A because the return value of B is null'.", q2: "Q2: Do helpful NPE messages create runtime performance hits?", a2: "A: No. The exception generation overhead is zero during standard operations. The detailed message computation is only computed lazily when an actual NPE occurs." },
+    "Strong Encapsulation (Modules/JDK Changes)": { title: "Strong Encapsulation", q1: "Q1: What did JDK 16/17 change regarding setAccessible(true) and internal APIs?", a1: "A: Strong encapsulation completely blocks reflection access into internal packages (`sun.misc.*`). Deep hacking attempts will throw an explicit `InaccessibleObjectException`.", q2: "Q2: How can an application bypass this block for legacy framework transitions?", a2: "A: You must pass explicit JVM arguments at launch configuration: `--add-opens module/package=target-module` to forcefully drill open package access rules." },
+
+    // JAVA 21
+    "Virtual Thread Scaling & ForkJoinPool Contexts": {
+        title: "Virtual Thread Scaling & ForkJoinPool Contexts",
+        q1: "Q1: How does the underlying scheduler map virtual tasks to Carrier threads?",
+        a1: "A: It utilizes a custom, FIFO-configured ForkJoinPool engine. Work tasks are pinned inside work-stealing queues mapped strictly over available host CPU core processing pipelines.",
+        q2: "Q2: What happens inside memory spaces when virtual threads block on slow I/O networks?",
+        a2: "A: The JVM unmounts the virtual task from its carrier thread execution block, copy-parks its current execution stack frame onto the heap, and activates a different virtual task instantly."
+    },
+    "Memory API & Project Panama": {
+        title: "Memory API & Project Panama",
+        q1: "Q1: Why does the new Foreign Function API replace traditional Java Native Interface (JNI)?",
+        a1: "A: JNI requires compiling native C glue layers which are prone to crashing the JVM completely. Project Panama talks directly to native memory spaces safely using layout descriptors without compiling third-party layers.",
+        q2: "Q2: What is a scoped memory Arena and how does it prevent native pointer allocation memory leaks?",
+        a2: "A: Arenas control native memory lifecycles explicitly. Closing an arena immediately deallocates every block of native off-heap memory tied to it in one go, preventing memory leaks entirely."
+    },
+    "Virtual Threads": { title: "Virtual Threads", q1: "Q1: How do Virtual Threads differ from traditional Java platform threads?", a1: "A: Platform threads are 1:1 OS threads wrapped with 1MB stacks. Virtual threads are light, JVM-managed tasks that multiplex over a tiny pool of underlying carrier threads, using bytes of memory.", q2: "Q2: What is thread 'pinning' and how do you avoid it?", a2: "A: Pinning happens when a virtual thread enters a `synchronized` block or runs a Native invocation. If it hits an I/O operation while pinned, it blocks the underlying OS carrier thread. Solution: Use `ReentrantLock` instead." },
+    "Structured Concurrency": { title: "Structured Concurrency", q1: "Q1: What core design philosophy does Structured Concurrency introduce?", a1: "A: It ties multi-threaded task sub-splits into unified, clean code blocks. If a parent thread closes, all sub-fork tasks must wind down completely before the main execution block exits.", q2: "Q2: Explain the goal of ShutdownOnFailure().", a2: "A: It manages fan-out calculations. If one sub-task fails, the scope sends cancellations to all other sibling worker tasks immediately, stopping wasted compute cycles." },
+    "Scoped Values": { title: "Scoped Thread Values", q1: "Q1: Why are Scoped Values preferred over ThreadLocal memory variables?", a1: "A: ThreadLocal values are mutable, survive indefinitely unless explicitly removed, and get cloned across every child thread, causing memory leaks. Scoped Values are immutable, bounded, and memory-safe.", q2: "Q2: How do virtual threads interact with Scoped Values?", a2: "A: Scoped Values use tree-sharing architectures. Spawning millions of virtual threads reading a shared ScopedValue uses almost zero additional memory, making them incredibly scalable." },
+    "Pattern Matching for switch": { title: "Switch Pattern Matching", q1: "Q1: How does pattern matching inside switches clear away cascading `if-else` chains?", a1: "A: It lets you branch directly on an object's type, testing data matches and binding clean inline target casting references in a single switch arm.", q2: "Q2: What is a 'guarded case label' inside these new switch blocks?", a2: "A: It allows appending refine conditions using `when`. Example: `case String s when s.length() > 10 -> print(s)`. This adds precise filtering logic to type selection." },
+    "Record Patterns": { title: "Deconstructing Records", q1: "Q1: What is a Record Pattern and how does it optimize data parsing?", a1: "A: It tests data layouts and automatically deconstructs fields in one step. Instead of casting to a record and calling getters, use `if (obj instanceof Point(int x, int y))` to bind `x` and `y` instantly.", q2: "Q2: Can you nest record patterns within each other?", a2: "A: Absolutely! If a Record contains another inner Record component, you can match and deconstruct the inner properties directly within a single outer conditional declaration." },
+    "Sequenced Collections": { title: "Sequenced Collections", q1: "Q1: What unified gap do Sequenced Collections solve across sets/lists?", a1: "A: Previously, getting the last item required completely different methods depending on the collection type. Sequenced types introduce standard, predictable structural methods: `getFirst()`, `getLast()`, and `reversed()`.", q2: "Q2: Does reversed() duplicate the underlying collection data store?", a2: "A: No! It provides a highly efficient live view wrapper running back-to-front. Changes made in the reversed view reflect directly in the original collection layout." },
+    "String Templates (Preview)": { title: "String Templates", q1: "Q1: What security risk do String Templates fix over standard string concatenations?", a1: "A: They separate text strings from runtime code variables using template processors (like `STR`). This ensures strings are validated before assembly, blocking vulnerabilities like SQL injection.", q2: "Q2: How does the expression evaluation syntax handle inline math calculations?", a2: "A: Variables and expressions use the embedded escape syntax `\\{expression\\}` inside raw templates. The evaluation runs inline at runtime." }
+};
+
+const java8Topics = ["Stream API Coding Operations", "CompletableFuture & Concurrency", "Stream pipeline internals", "Lazy evaluation", "Stateful vs stateless operations", "Short-circuiting", "Collectors", "Custom Collector", "Parallel Streams", "Spliterator", "Optional", "Functional Interfaces", "Method References"];
+const java17Topics = ["JVM Memory Management & G1GC", "High-Performance Multithreading Architecture", "Records", "Sealed Classes", "Pattern Matching (instanceof)", "Switch Expressions", "Text Blocks", "Helpful NullPointerExceptions", "Strong Encapsulation (Modules/JDK Changes)"];
+const java21Topics = ["Virtual Thread Scaling & ForkJoinPool Contexts", "Memory API & Project Panama", "Virtual Threads", "Structured Concurrency", "Scoped Values", "Pattern Matching for switch", "Record Patterns", "Sequenced Collections", "String Templates (Preview)"];
+
+// --- RESPONSIVE LAYOUT CONFIG ---
+let zones = {}; let buttons = [];
+let clickBoxes = []; 
+
+function setupResponsiveLayout() {
+    const isMobile = viewW < 768;
+    const colW = viewW / 3;
+    zones = {
+        left: { active: zones.left?.active || false, currentH: zones.left?.currentH || 0, maxH: viewH, minX: 0, maxX: colW, centerX: colW / 2 },
+        middle: { active: zones.middle?.active || false, currentH: zones.middle?.currentH || 0, maxH: viewH, minX: colW, maxX: colW * 2, centerX: colW + (colW / 2) },
+        right: { active: zones.right?.active || false, currentH: zones.right?.currentH || 0, maxH: viewH, minX: colW * 2, maxX: viewW, centerX: (colW * 2) + (colW / 2) }
+    };
+    buttons = isMobile ? [
+        { id: 'left', x: viewW - 170, y: 45, label: 'Base' },
+        { id: 'middle', x: viewW - 105, y: 45, label: 'Med' },
+        { id: 'right', x: viewW - 40, y: 45, label: 'Hard' }
+    ] : [
+        { id: 'left', x: viewW - 260, y: 70, label: 'Base' },
+        { id: 'middle', x: viewW - 160, y: 70, label: 'Med' },
+        { id: 'right', x: viewW - 60, y: 70, label: 'Hard' }
+    ];
+}
+
+function resizeCanvas() {
+    viewW = window.innerWidth; viewH = window.innerHeight;
+    canvas.width = viewW; canvas.height = viewH;
+    setupResponsiveLayout();
+    if (activeModal) prepareModalTextCache();
+}
+window.addEventListener('resize', resizeCanvas);
+setupResponsiveLayout();
+
+// --- CRITICAL TOKEN CACHE ENGINE FOR REWRAPPED TEXT LINES ---
+let cachedModalLines = null;
+
+function prepareModalTextCache() {
+    if (!activeModal) return;
+    
+    const isMobile = viewW < 768;
+    const w = isMobile ? (viewW - 24) : 1100;
+    const blockW = isMobile ? (w - 20) : (w / 2 - 24);
+    const maxW = isMobile ? (blockW - 20) : (blockW - 45);
+    
+    ctx.save();
+    ctx.font = isMobile ? 'bold 12px monospace' : 'bold 15px monospace';
+    const q1 = getWrappedLinesTokens(activeModal.q1, maxW);
+    const q2 = getWrappedLinesTokens(activeModal.q2, maxW);
+    
+    ctx.font = isMobile ? '11px monospace' : '14px monospace';
+    const a1 = getWrappedLinesTokens(activeModal.a1, maxW);
+    const a2 = getWrappedLinesTokens(activeModal.a2, maxW);
+    ctx.restore();
+    
+    cachedModalLines = { q1, a1, q2, a2 };
+}
+
+function getWrappedLinesTokens(text, maxWidth) {
+    if (!text) return [];
+    const finalLines = [];
+    const paragraphs = text.split('\n');
+    
+    for (let i = 0; i < paragraphs.length; i++) {
+        const words = paragraphs[i].split(' ');
+        let currentLine = '';
+        
+        for (let n = 0; n < words.length; n++) {
+            let testLine = currentLine + words[n] + ' ';
+            let metrics = ctx.measureText(testLine);
+            if (metrics.width > maxWidth && n > 0) {
+                finalLines.push(currentLine.trim());
+                currentLine = words[n] + ' ';
+            } else {
+                currentLine = testLine;
+            }
+        }
+        finalLines.push(currentLine.trim());
+    }
+    return finalLines;
+}
+
+// --- MOUSE & TOUCH TRACKING HOOKS ---
+let mouseX = -1000, mouseY = -1000;
+const JELLY_SAMPLES = 2; 
+const REVEAL_RADIUS = window.innerWidth < 768 ? 120 : 225; // Compact touch radius for phones
+let targetRadius = REVEAL_RADIUS; 
+let currentRadius = REVEAL_RADIUS; 
+let blobTrail = Array(JELLY_SAMPLES).fill(null).map(() => ({ x: -1000, y: -1000 }));
+let uiOpacity = 0; 
+let lastMoveTime = Date.now();
+let isMoving = false; 
+let activeModal = null;
+
+canvas.addEventListener('mousemove', (e) => {
+    const rect = canvas.getBoundingClientRect();
+    mouseX = e.clientX - rect.left; mouseY = e.clientY - rect.top;
+    lastMoveTime = Date.now(); isMoving = true;
+});
+
+canvas.addEventListener('touchmove', (e) => {
+    if (e.touches.length > 0) {
+        const rect = canvas.getBoundingClientRect();
+        mouseX = e.touches[0].clientX - rect.left;
+        mouseY = e.touches[0].clientY - rect.top;
+        lastMoveTime = Date.now(); isMoving = true;
+    }
+}, { passive: true });
+
+canvas.addEventListener('touchstart', (e) => {
+    if (e.touches.length > 0) {
+        const rect = canvas.getBoundingClientRect();
+        mouseX = e.touches[0].clientX - rect.left;
+        mouseY = e.touches[0].clientY - rect.top;
+        lastMoveTime = Date.now(); isMoving = true;
+    }
+}, { passive: true });
+
+canvas.addEventListener('touchend', () => { isMoving = false; });
+
+canvas.addEventListener('click', () => { handleActionTrigger(); });
+
+function handleActionTrigger() {
+    const isMobile = viewW < 768;
+    const w = isMobile ? (viewW - 24) : 1100;
+    const h = isMobile ? (viewH - 100) : 500;
+    const mx = viewW / 2; const my = viewH / 2;
+
+    if (activeModal) {
+        const closeBtnX = mx + w/2 - 25; const closeBtnY = my - h/2 + 25;
+        if (Math.hypot(mouseX - closeBtnX, mouseY - closeBtnY) < 30 || mouseX < mx - w/2 || mouseX > mx + w/2 || mouseY < my - h/2 || mouseY > my + h/2) {
+            activeModal = null;
+            cachedModalLines = null;
+        }
+        return; 
+    }
+
+    let clickedButton = false;
+    const rad = isMobile ? 25 : 45;
+    buttons.forEach(btn => {
+        if (Math.hypot(mouseX - btn.x, mouseY - btn.y) < rad) {
+            const clickSound = blastAudio.cloneNode();
+            clickSound.volume = 0.4; 
+            clickSound.play().catch(() => {});
+            zones[btn.id].active = !zones[btn.id].active;
+            clickedButton = true;
+        }
+    });
+    if (clickedButton) return;
+
+    for (let box of clickBoxes) {
+        if (zones[box.zoneId].currentH > (viewH / 3)) {
+            if (mouseX >= box.x1 && mouseX <= box.x2 && mouseY >= box.y1 && mouseY <= box.y2) {
+                if (codeRepository[box.topic]) {
+                    activeModal = codeRepository[box.topic];
+                    prepareModalTextCache(); 
+                }
+                break;
+            }
+        }
+    }
+}
+
+function updatePhysics() {
+    const now = Date.now();
+    if (now - lastMoveTime > 30) isMoving = false; 
+
+    if (mouseX !== -1000) {
+        if (blobTrail[0].x === -1000) {
+            blobTrail.forEach(pt => { pt.x = mouseX; pt.y = mouseY; });
+        } else {
+            blobTrail[0].x += (mouseX - blobTrail[0].x) * 0.45;
+            blobTrail[0].y += (mouseY - blobTrail[0].y) * 0.45;
+        }
+
+        let distance = Math.hypot(mouseX - blobTrail[0].x, mouseY - blobTrail[0].y);
+        let dynamicSnap = (distance < 2) ? 0.02 : 0.12; 
+
+        for (let i = 1; i < JELLY_SAMPLES; i++) {
+            blobTrail[i].x += (blobTrail[i - 1].x - blobTrail[i].x) * dynamicSnap;
+            blobTrail[i].y += (blobTrail[i - 1].y - blobTrail[i].y) * dynamicSnap;
+        }
+
+        if (isMoving && distance > 2) {
+            targetRadius = REVEAL_RADIUS + Math.min(distance * 0.4, 45); 
+        } else {
+            targetRadius = REVEAL_RADIUS; 
+        }
+        currentRadius += (targetRadius - currentRadius) * 0.25;
+    }
+	
+    uiOpacity = (now - lastMoveTime < 3000) ? Math.min(1, uiOpacity + 0.08) : Math.max(0, uiOpacity - 0.03);
+
+    for (const key in zones) {
+        const z = zones[key];
+        z.currentH = z.active ? Math.min(z.maxH, z.currentH + 35) : Math.max(0, z.currentH - 35);
+    }
+    
+    let activeCount = Object.values(zones).filter(z => z.active).length;
+    const speedMult = 1 + (activeCount * 2.2); 
+    particles.forEach(p => {
+        if (zones.left.currentH > 400 && p.x < viewW/3) p.glowColor = '#f87171'; 
+        else if (zones.middle.currentH > 400 && p.x >= viewW/3 && p.x < (viewW*2)/3) p.glowColor = '#60a5fa'; 
+        else if (zones.right.currentH > 400 && p.x >= (viewW*2)/3) p.glowColor = '#c084fc'; 
+        else p.glowColor = '#a855f7'; 
+        p.update(speedMult);
+    });
+}
+
+function drawImageCover(img, ctx, w, h) {
+    if (!img.complete || img.naturalWidth === 0) return;
+    const imgRatio = 16 / 9; const screenRatio = w / h;
+    let sourceX = 0, sourceY = 0, sourceW = img.naturalWidth, sourceH = img.naturalHeight;
+    if (screenRatio < imgRatio) {
+        sourceW = img.naturalHeight * screenRatio; sourceX = (img.naturalWidth - sourceW) / 2;
+    } else {
+        sourceH = img.naturalWidth / screenRatio; sourceY = (img.naturalHeight - sourceH) / 2;
+    }
+    ctx.drawImage(img, sourceX, sourceY, sourceW, sourceH, 0, 0, w, h);
+}
+
+function draw() {
+    ctx.clearRect(0, 0, viewW, viewH);
+    if (imgBase.complete) drawImageCover(imgBase, ctx, viewW, viewH);
+
+    drawGojoWordArtQuotes();
+
+    for (const key in zones) {
+        const z = zones[key];
+        if (z.currentH > 0) {
+            ctx.save();
+            ctx.beginPath(); ctx.rect(z.minX, viewH - z.currentH, z.maxX - z.minX, z.currentH); ctx.clip();
+            if (imgPurple.complete) drawImageCover(imgPurple, ctx, viewW, viewH);
+            ctx.restore();
+        }
+    }
+
+    if (mouseX !== -1000 && blobTrail[0].x !== -1000) {
+        let p1 = blobTrail[0]; let p2 = blobTrail[JELLY_SAMPLES - 1]; 
+        let angle = Math.atan2(p2.y - p1.y, p2.x - p1.x);
+        let perp = angle + Math.PI / 2;
+        let rHead = currentRadius; let rTail = currentRadius; 
+        
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(p1.x, p1.y, rHead, perp, perp + Math.PI, false);
+        ctx.arc(p2.x, p2.y, rTail, perp + Math.PI, perp, false);
+        ctx.closePath(); ctx.clip(); 
+        if (imgPurple.complete) drawImageCover(imgPurple, ctx, viewW, viewH);
+        ctx.restore();
+
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(p1.x, p1.y, rHead, perp, perp + Math.PI, false);
+        ctx.arc(p2.x, p2.y, rTail, perp + Math.PI, perp, false);
+        ctx.closePath();
+        ctx.lineWidth = viewW < 768 ? 6 : 14; 
+        ctx.strokeStyle = 'rgba(11, 74, 34, 0.5)'; 
+        ctx.shadowBlur = 20; ctx.shadowColor = '#15803d'; ctx.stroke();
+        ctx.lineWidth = viewW < 768 ? 2 : 4; 
+        ctx.strokeStyle = 'rgba(244, 252, 246, 0.98)'; 
+        ctx.shadowBlur = 4; ctx.shadowColor = '#ffffff'; ctx.stroke();
+        ctx.restore();
+    } 
+
+    drawUncoveredWordArt();
+    if (uiOpacity > 0) {
+        ctx.save(); ctx.globalAlpha = uiOpacity; drawControlCenterButtons(); ctx.restore();
+    }
+    particles.forEach(p => p.draw());
+    if (activeModal && cachedModalLines) renderCursedTerminalModal();
+
+    requestAnimationFrame(() => { updatePhysics(); draw(); });
+}
+
+function drawGojoWordArtQuotes() {
+    ctx.save();
+    ctx.shadowColor = 'rgba(0, 0, 0, 0.8)'; ctx.shadowBlur = 8;
+    ctx.fillStyle = '#ffffff'; ctx.textBaseline = 'middle';
+    const isMobile = viewW < 768;
+    
+    if (isMobile) {
+        ctx.font = 'italic bold 15px "Impact", sans-serif';
+        ctx.textAlign = 'left';
+        ctx.fillText("WHEN THE WORLD SHOOTS,", 15, viewH * 0.16);
+        ctx.fillText("STAND UP AND SHOVE.", 15, viewH * 0.21);
+    } else {
+        ctx.font = 'italic bold 36px "Impact", sans-serif'; ctx.textAlign = 'left';
+        ctx.fillText("WHEN THE", 120, viewH * 0.25);
+        ctx.fillText("WORLD", 120, viewH * 0.35);
+        ctx.font = 'italic bold 41px Georgia, serif';
+        ctx.fillText("SHOVES YOU", 120, viewH * 0.45);
+        ctx.font = 'italic bold 44px "Impact", sans-serif';
+        ctx.fillText("AROUND,", 120, viewH * 0.58);
+
+        ctx.textAlign = 'right'; const rightTextX = viewW - 45;
+        ctx.font = 'italic bold 38px "Impact", sans-serif';
+        ctx.fillText("YOU JUST GOTTA ", rightTextX, viewH * 0.3);
+        ctx.font = 'italic bold 45px Georgia, serif';
+        ctx.fillText("STAND UP", rightTextX, viewH * 0.42);
+        ctx.font = 'italic bold 48px "Impact", sans-serif';
+        ctx.fillText("AND SHOVE BACK.", rightTextX, viewH * 0.55);
+    }
+    ctx.restore();
+}
+
+function drawControlCenterButtons() {
+    const isMobile = viewW < 768;
+    const rad = isMobile ? 24 : 42;
+    const fontStyle = isMobile ? 'italic bold 14px sans-serif' : 'italic bold 26px "Brush Script MT", cursive, sans-serif';
+    
+    buttons.forEach(btn => {
+        const isHovered = Math.hypot(mouseX - btn.x, mouseY - btn.y) < rad;
+        const isActive = zones[btn.id].active;
+        ctx.save();
+        ctx.fillStyle = isActive ? '#1e1b4b' : (isHovered ? '#121426' : 'rgba(10, 11, 22, 0.85)');
+        ctx.beginPath(); ctx.arc(btn.x, btn.y, rad, 0, Math.PI * 2); ctx.fill();
+        ctx.lineWidth = isActive ? 3 : 1.5; ctx.strokeStyle = isActive ? '#d8b4fe' : '#a855f7'; ctx.stroke();
+        ctx.font = fontStyle; ctx.fillStyle = '#ffffff'; ctx.textAlign = 'center';
+        ctx.fillText(btn.label, btn.x, btn.y + (isMobile ? 5 : 8));
+        ctx.restore();
+    });
+}
+
+function drawUncoveredWordArt() {
+    clickBoxes = []; 
+    const isMobile = viewW < 768;
+    const cardScaleWidth = isMobile ? (viewW / 3 - 8) : 430; 
+    
+    if (zones.left.currentH > (viewH * 0.15)) renderNeonCard('left', zones.left.centerX, "JAVA 8", java8Topics, '#ef4444', zones.left.currentH, cardScaleWidth);
+    if (zones.middle.currentH > (viewH * 0.15)) renderNeonCard('middle', zones.middle.centerX, "JAVA 17", java17Topics, '#3b82f6', zones.middle.currentH, cardScaleWidth);
+    if (zones.right.currentH > (viewH * 0.15)) renderNeonCard('right', zones.right.centerX, "JAVA 21", java21Topics, '#a855f7', zones.right.currentH, cardScaleWidth);
+}
+
+function renderNeonCard(zoneId, cx, heading, list, neonColor, heightOffset, cardWidth) {
+    ctx.save();
+    const isMobile = viewW < 768;
+    const rowHeight = isMobile ? 26 : 38;
+    const cardPadding = isMobile ? 45 : 80;
+    let cardHeight = cardPadding + (list.length * rowHeight);
+    const halfW = cardWidth / 2;
+    
+    ctx.beginPath(); ctx.rect(cx - halfW, viewH - heightOffset, cardWidth, heightOffset); ctx.clip();
+    
+    ctx.lineWidth = isMobile ? 1.5 : 3; ctx.strokeStyle = neonColor; 
+    ctx.strokeRect(cx - (halfW - 2), viewH - (cardHeight + 10), cardWidth - 4, cardHeight);
+    
+    ctx.fillStyle = 'rgba(4, 5, 11, 0.95)'; 
+    ctx.fillRect(cx - (halfW - 4), viewH - (cardHeight + 5), cardWidth - 8, isMobile ? 32 : 48);
+
+    ctx.font = isMobile ? 'italic bold 15px "Impact", sans-serif' : 'italic bold 34px "Impact", sans-serif';
+    ctx.fillStyle = '#ffffff'; ctx.textAlign = 'center'; ctx.fillText(heading, cx, viewH - (cardHeight - (isMobile ? 18 : 28)));
+    
+    let textY = viewH - (cardHeight - (isMobile ? 40 : 68));
+    const insideCardX = (mouseX > cx - halfW && mouseX < cx + halfW);
+
+    list.forEach(item => {
+        const isHoveredRow = insideCardX && (mouseY > textY - (rowHeight/2) && mouseY < textY + (rowHeight/2) && !activeModal);
+        
+        clickBoxes.push({
+            zoneId: zoneId, topic: item,
+            x1: cx - halfW, x2: cx + halfW,
+            y1: textY - (rowHeight/2), y2: textY + (rowHeight/2)
+        });
+
+        if (isHoveredRow) {
+            ctx.fillStyle = 'rgba(45, 30, 70, 0.95)';
+            ctx.fillRect(cx - (halfW - 4), textY - (rowHeight/2), cardWidth - 8, rowHeight - 2);
+        }
+        
+        ctx.fillStyle = isHoveredRow ? '#ffffff' : '#e2e8f0';
+        ctx.font = isMobile ? 'bold 9px sans-serif' : 'bold 14px sans-serif';
+        ctx.textAlign = 'center';
+        
+        let renderText = item;
+        const cutoffLength = isMobile ? 11 : 32;
+        if(renderText.length > cutoffLength) {
+            renderText = renderText.substring(0, cutoffLength) + "..";
+        }
+        ctx.fillText(renderText, cx, textY + (isMobile ? 3 : 4));
+        textY += rowHeight; 
+    });
+    ctx.restore();
+}
+
+function renderCursedTerminalModal() {
+    if (!activeModal || !cachedModalLines) return;
+
+    const mx = viewW / 2; const my = viewH / 2;
+    const isMobile = viewW < 768;
+
+    const w = isMobile ? (viewW - 24) : 1100; 
+    const h = isMobile ? (viewH - 100) : 500; 
+
+    ctx.save();
+    ctx.fillStyle = 'rgba(10, 15, 12, 0.98)'; ctx.shadowBlur = isMobile ? 15 : 40; ctx.shadowColor = '#059669';
+    ctx.fillRect(mx - w/2, my - h/2, w, h);
+    ctx.lineWidth = 2; ctx.strokeStyle = '#10b981'; ctx.strokeRect(mx - w/2, my - h/2, w, h);
+    ctx.shadowBlur = 0;
+
+    ctx.fillStyle = '#121424'; ctx.fillRect(mx - w/2, my - h/2, w, 38);
+    ctx.font = isMobile ? 'bold 10px monospace' : 'bold 14px monospace'; ctx.fillStyle = '#f4f4f5';
+    ctx.textAlign = 'left';
+    ctx.fillText(`⚡ ${activeModal.title.toUpperCase()}`, mx - w/2 + 12, my - h/2 + 23);
+
+    const closeBtnX = mx + w/2 - 20; const closeBtnY = my - h/2 + 20;
+    const isCloseHovered = Math.hypot(mouseX - closeBtnX, mouseY - closeBtnY) < 18;
+    ctx.font = 'bold 16px sans-serif'; ctx.fillStyle = isCloseHovered ? '#ff4444' : '#b91c1c'; ctx.textAlign = 'center';
+    ctx.fillText("✕", closeBtnX, closeBtnY + 5);
+
+    const qLineH = isMobile ? 15 : 22;
+    const aLineH = isMobile ? 13 : 20;
+
+    if (isMobile) {
+        const blockW = w - 16;
+        // Calculate variable text block heights safely to avoid overflows inside boundaries
+        const rawSpace = h - 55;
+        const blockH = rawSpace / 2 - 6;
+        
+        const topBlockY = my - h/2 + 48;
+        ctx.fillStyle = '#020306'; ctx.fillRect(mx - blockW/2, topBlockY, blockW, blockH);
+        ctx.strokeStyle = '#047857'; ctx.strokeRect(mx - blockW/2, topBlockY, blockW, blockH);
+        renderCachedQA(cachedModalLines.q1, cachedModalLines.a1, mx - blockW/2 + 10, topBlockY + 18, qLineH, aLineH, true);
+
+        const bottomBlockY = topBlockY + blockH + 8;
+        ctx.fillStyle = '#020306'; ctx.fillRect(mx - blockW/2, bottomBlockY, blockW, blockH);
+        ctx.strokeStyle = '#10b981'; ctx.strokeRect(mx - blockW/2, bottomBlockY, blockW, blockH);
+        renderCachedQA(cachedModalLines.q2, cachedModalLines.a2, mx - blockW/2 + 10, bottomBlockY + 18, qLineH, aLineH, true);
+    } else {
+        const blockW = w / 2 - 24; 
+        const blockH = h - 65; 
+        const blockY = my - h/2 + 52;
+        
+        ctx.fillStyle = '#020306'; ctx.fillRect(mx - w/2 + 16, blockY, blockW, blockH);
+        ctx.strokeStyle = '#047857'; ctx.strokeRect(mx - w/2 + 16, blockY, blockW, blockH);
+        renderCachedQA(cachedModalLines.q1, cachedModalLines.a1, mx - w/2 + 32, blockY + 30, qLineH, aLineH, false);
+
+        ctx.fillStyle = '#020306'; ctx.fillRect(mx + 8, blockY, blockW, blockH);
+        ctx.strokeStyle = '#10b981'; ctx.strokeRect(mx + 8, blockY, blockW, blockH);
+        renderCachedQA(cachedModalLines.q2, cachedModalLines.a2, mx + 24, blockY + 30, qLineH, aLineH, false);
+    }
+    ctx.restore();
+}
+
+function renderCachedQA(qLines, aLines, startX, startY, qLineH, aLineH, isMobileSize) {
+    ctx.save();
+    ctx.textAlign = 'left';
+    let currentY = startY;
+
+    ctx.font = isMobileSize ? 'bold 11px monospace' : 'bold 14px monospace'; 
+    ctx.fillStyle = '#f472b6';
+    qLines.forEach(line => {
+        ctx.fillText(line, startX, currentY);
+        currentY += qLineH;
+    });
+    
+    currentY += isMobileSize ? 4 : 10; 
+
+    ctx.font = isMobileSize ? '10px monospace' : '13px monospace'; 
+    ctx.fillStyle = '#cbd5e1';
+    aLines.forEach(line => {
+        ctx.fillText(line, startX, currentY);
+        currentY += aLineH;
+    });
+    ctx.restore();
+}
+</script>
+
+</body>
+</html>
